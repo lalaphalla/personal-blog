@@ -89,7 +89,16 @@ function BlogDetailPage() {
         </Typography>
       </Stack>
 
-      <Typography variant="h3" component="h1" gutterBottom>
+      <Typography
+        variant="h3"
+        component="h1"
+        gutterBottom
+        sx={{
+          fontFamily: "'Inter', system-ui, 'Segoe UI', Roboto, 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif",
+          lineHeight: 1.35,
+          fontWeight: 700,
+        }}
+      >
         {post.title}
       </Typography>
 
@@ -109,7 +118,16 @@ function BlogDetailPage() {
         />
       )}
 
-      <Box component="article" sx={{ mt: 1, ...markdownSx }}>
+      <Box
+        component="article"
+        sx={{
+          mt: 1,
+          ...markdownSx,
+          fontFamily: "'Inter', system-ui, 'Segoe UI', Roboto, 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif",
+          fontSize: '1.05rem',
+          lineHeight: 1.85,
+        }}
+      >
         <Markdown remarkPlugins={[remarkGfm]} components={sharedMarkdownComponents}>
           {post.content}
         </Markdown>

@@ -224,7 +224,7 @@ export function NoteDocument({ note, notebookName, onEdit, onSelectTag, compact 
         >
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
             <CalendarIcon sx={{ fontSize: 15 }} />
-            <Typography variant="caption">{formatNoteDateTime(note.updated_at)}</Typography>
+            <Typography variant="caption">Created {formatNoteDateTime(note.created_at)}</Typography>
           </Stack>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
             <ClockIcon sx={{ fontSize: 15 }} />

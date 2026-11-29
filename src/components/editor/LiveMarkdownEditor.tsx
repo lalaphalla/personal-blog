@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import Box from '@mui/material/Box'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { markdown } from '@codemirror/lang-markdown'
+import { indentUnit } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, placeholder as cmPlaceholder } from '@codemirror/view'
 import { editorTheme } from './extensions/editorTheme'
@@ -40,7 +41,9 @@ export default function LiveMarkdownEditor({
     const extensions = [
       history(),
       drawSelection(),
-      keymap.of([...defaultKeymap, ...historyKeymap]),
+      EditorState.tabSize.of(2),
+      indentUnit.of('  '),
+      keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
       markdown(),
       createLivePreviewPlugin(),
       editorTheme,

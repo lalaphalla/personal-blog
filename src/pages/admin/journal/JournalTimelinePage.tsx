@@ -2,6 +2,10 @@ import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { ClockIcon } from '../../../components/DocIcons'
@@ -11,13 +15,49 @@ import { useJournalList, useJournalMutations } from '../../../hooks/useJournalQu
 import type { JournalEntrySummary, Mood } from '../../../services/journalApi'
 import { MOODS } from '../../../utils/journal'
 
+const CURRENT_YEAR = new Date().getFullYear()
+const YEAR_OPTIONS = Array.from({ length: 6 }, (_, i) => CURRENT_YEAR - i)
+const MONTH_OPTIONS = [
+  { value: 1, label: 'January' },
+  { value: 2, label: 'February' },
+  { value: 3, label: 'March' },
+  { value: 4, label: 'April' },
+  { value: 5, label: 'May' },
+  { value: 6, label: 'June' },
+  { value: 7, label: 'July' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'September' },
+  { value: 10, label: 'October' },
+  { value: 11, label: 'November' },
+  { value: 12, label: 'December' },
+]
+
+function buildDateRange(
+  year: number | 'all',
+  month: number | 'all',
+): { start?: string; end?: string } {
+  if (year === 'all') return {}
+  if (month === 'all') {
+    return { start: `${year}-01-01`, end: `${year}-12-31` }
+  }
+  const mm = String(month).padStart(2, '0')
+  const lastDay = String(new Date(year, month, 0).getDate()).padStart(2, '0')
+  return { start: `${year}-${mm}-01`, end: `${year}-${mm}-${lastDay}` }
+}
+
 export default function JournalTimelinePage() {
   const [selectedMood, setSelectedMood] = useState<Mood | undefined>(undefined)
+  const [selectedYear, setSelectedYear] = useState<number | 'all'>('all')
+  const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all')
   const [accumulatedItems, setAccumulatedItems] = useState<JournalEntrySummary[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
 
+  const { start, end } = buildDateRange(selectedYear, selectedMonth)
+
   const { data: timelineData, isPending, isError } = useJournalList({
     mood: selectedMood,
+    start,
+    end,
     cursor: cursor,
     limit: 25,
   })
@@ -28,11 +68,41 @@ export default function JournalTimelinePage() {
   const currentItems = timelineData?.items || []
   const nextCursor = timelineData?.next_cursor
 
-  const handleMoodFilter = (mood?: Mood) => {
-    setSelectedMood(mood)
+  const resetPagination = () => {
     setCursor(null)
     setAccumulatedItems([])
   }
+
+  const handleMoodFilter = (mood?: Mood) => {
+    setSelectedMood(mood)
+    resetPagination()
+  }
+
+  const handleYearChange = (year: number | 'all') => {
+    setSelectedYear(year)
+    if (year === 'all') {
+      setSelectedMonth('all')
+    }
+    resetPagination()
+  }
+
+  const handleMonthChange = (month: number | 'all') => {
+    if (month !== 'all' && selectedYear === 'all') {
+      setSelectedYear(CURRENT_YEAR)
+    }
+    setSelectedMonth(month)
+    resetPagination()
+  }
+
+  const handleClearFilters = () => {
+    setSelectedMood(undefined)
+    setSelectedYear('all')
+    setSelectedMonth('all')
+    resetPagination()
+  }
+
+  const hasActiveFilters =
+    selectedMood !== undefined || selectedYear !== 'all' || selectedMonth !== 'all'
 
   const handleLoadMore = () => {
     if (nextCursor) {
@@ -53,6 +123,47 @@ export default function JournalTimelinePage() {
           A continuous record of your journey over time.
         </Typography>
       </Box>
+
+      {/* Year & Month filter */}
+      <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+        <FormControl size="small" sx={{ minWidth: 130 }}>
+          <InputLabel>Year</InputLabel>
+          <Select
+            label="Year"
+            value={selectedYear}
+            onChange={(e) => handleYearChange(e.target.value as number | 'all')}
+          >
+            <MenuItem value="all">All years</MenuItem>
+            {YEAR_OPTIONS.map((yr) => (
+              <MenuItem key={yr} value={yr}>
+                {yr}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        <FormControl size="small" sx={{ minWidth: 150 }}>
+          <InputLabel>Month</InputLabel>
+          <Select
+            label="Month"
+            value={selectedMonth}
+            onChange={(e) => handleMonthChange(e.target.value as number | 'all')}
+          >
+            <MenuItem value="all">All months</MenuItem>
+            {MONTH_OPTIONS.map((m) => (
+              <MenuItem key={m.value} value={m.value}>
+                {m.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+
+        {hasActiveFilters && (
+          <Button size="small" onClick={handleClearFilters} sx={{ textTransform: 'none' }}>
+            Clear filters
+          </Button>
+        )}
+      </Stack>
 
       {/* Mood quick filter pills */}
       <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1 }}>

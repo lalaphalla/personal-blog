@@ -27,9 +27,11 @@ import {
   LayoutDashboardIcon,
   MindmapIcon,
   NewspaperIcon,
+  ProjectsIcon,
   ReaderIcon,
   RecallIcon,
   TasksIcon,
+  TimerIcon,
 } from './DocIcons'
 import { adminListPosts } from '../services/adminApi'
 import { listHabits } from '../services/habitApi'
@@ -197,6 +199,22 @@ const STATIC_COMMANDS: CommandItem[] = [
     keywords: 'spending money budget finance',
     to: '/admin/expenses',
     icon: <ExpensesIcon />,
+  },
+  {
+    id: 'nav-timer',
+    group: 'Navigation',
+    label: 'Focus Timer',
+    keywords: 'pomodoro stopwatch deep work focus',
+    to: '/admin/timer',
+    icon: <TimerIcon />,
+  },
+  {
+    id: 'nav-projects',
+    group: 'Navigation',
+    label: 'Projects Hub',
+    keywords: 'workspace tasks notes repo',
+    to: '/admin/projects',
+    icon: <ProjectsIcon />,
   },
   {
     id: 'nav-media',

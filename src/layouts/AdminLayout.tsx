@@ -31,9 +31,11 @@ import {
   MenuIcon,
   MindmapIcon,
   NewspaperIcon,
+  ProjectsIcon,
   ReaderIcon,
   RecallIcon,
   TasksIcon,
+  TimerIcon,
 } from '../components/DocIcons'
 import SearchIcon from '@mui/icons-material/Search'
 import { getMe, logout } from '../services/authApi'
@@ -52,6 +54,8 @@ const NAV_ITEMS = [
   { label: 'Habits', to: '/admin/habits', icon: <HabitsIcon />, end: false },
   { label: 'Goals', to: '/admin/goals', icon: <GoalsIcon />, end: false },
   { label: 'Expenses', to: '/admin/expenses', icon: <ExpensesIcon />, end: false },
+  { label: 'Timer', to: '/admin/timer', icon: <TimerIcon />, end: false },
+  { label: 'Projects', to: '/admin/projects', icon: <ProjectsIcon />, end: false },
   { label: 'Media', to: '/admin/media', icon: <ImageIcon />, end: false },
 ]
 
@@ -129,9 +133,13 @@ function AdminLayout() {
                     ? 9
                     : pathname.startsWith('/admin/expenses')
                       ? 10
-                      : pathname.startsWith('/admin/media')
+                      : pathname.startsWith('/admin/timer')
                         ? 11
-                        : 0
+                        : pathname.startsWith('/admin/projects')
+                          ? 12
+                          : pathname.startsWith('/admin/media')
+                            ? 13
+                            : 0
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', flexDirection: 'column' }}>
@@ -160,8 +168,21 @@ function AdminLayout() {
           </Typography>
           <Tabs
             value={tab}
-            sx={{ display: { xs: 'none', md: 'flex' }, flexGrow: 1 }}
+            variant="scrollable"
+            scrollButtons="auto"
             aria-label="Admin sections"
+            sx={{
+              display: { xs: 'none', md: 'flex' },
+              flex: 1,
+              minWidth: 0,
+              mr: 1,
+              '& .MuiTab-root': {
+                minWidth: 'auto',
+                px: 1.25,
+                fontSize: '0.85rem',
+                whiteSpace: 'nowrap',
+              },
+            }}
           >
             <Tab label="Dashboard" component={NavLink} to="/admin" end />
             <Tab label="Posts" component={NavLink} to="/admin/posts" />
@@ -174,6 +195,8 @@ function AdminLayout() {
             <Tab label="Habits" component={NavLink} to="/admin/habits" />
             <Tab label="Goals" component={NavLink} to="/admin/goals" />
             <Tab label="Expenses" component={NavLink} to="/admin/expenses" />
+            <Tab label="Timer" component={NavLink} to="/admin/timer" />
+            <Tab label="Projects" component={NavLink} to="/admin/projects" />
             <Tab label="Media" component={NavLink} to="/admin/media" />
           </Tabs>
           <Button
@@ -190,6 +213,7 @@ function AdminLayout() {
               textTransform: 'none',
               px: 1.25,
               mr: 0.5,
+              flexShrink: 0,
             }}
           >
             ⌘K
@@ -207,14 +231,14 @@ function AdminLayout() {
             component={RouterLink}
             to="/blog"
             size="small"
-            sx={{ display: { xs: 'none', md: 'inline-flex' } }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0, whiteSpace: 'nowrap' }}
           >
             View blog →
           </Button>
           <Button
             size="small"
             onClick={() => logoutMutation.mutate()}
-            sx={{ display: { xs: 'none', md: 'inline-flex' }, ml: 1 }}
+            sx={{ display: { xs: 'none', md: 'inline-flex' }, ml: 1, flexShrink: 0 }}
           >
             Logout
           </Button>

@@ -26,6 +26,8 @@ import { useTaskList, useTaskMutations, useTaskStats } from '../../hooks/useTask
 import { useHabitMutations, useHabits } from '../../hooks/useHabitQueries'
 import { useGoals } from '../../hooks/useGoalQueries'
 import { useExpenses } from '../../hooks/useExpenseQueries'
+import { useFocusSessions } from '../../hooks/useTimerQueries'
+import { useProjects } from '../../hooks/useProjectQueries'
 import { useRecallStats } from '../../hooks/useRecallQueries'
 import { useTodayJournal } from '../../hooks/useJournalQueries'
 import TodayQuoteCard from '../../components/quotes/TodayQuoteCard'
@@ -107,6 +109,8 @@ function DashboardPage() {
   const journalToday = useTodayJournal(todayStr)
   const activeGoals = useGoals('active')
   const monthExpenses = useExpenses(todayStr.slice(0, 7))
+  const focusSessions = useFocusSessions(10)
+  const activeProjects = useProjects('active')
 
   // Blog posts
   const allPosts = useQuery({
@@ -560,27 +564,108 @@ function DashboardPage() {
         </CardContent>
       </Card>
 
-      {/* Active Goals & Expenses Row */}
-      <Card variant="outlined">
-        <CardContent>
-          <Stack
-            direction="row"
-            sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
-          >
-            <Box>
-              <Typography variant="h6">Expenses ({todayStr.slice(0, 7)})</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {monthExpenses.isPending
-                  ? 'Loading…'
-                  : `Today: $${(monthExpenses.data?.summary.today_total ?? 0).toFixed(2)} · Month: $${(monthExpenses.data?.summary.month_total ?? 0).toFixed(2)} (${monthExpenses.data?.summary.count ?? 0} entries)`}
-              </Typography>
-            </Box>
-            <Button size="small" variant="outlined" component={RouterLink} to="/admin/expenses">
-              Log expense
-            </Button>
-          </Stack>
-        </CardContent>
-      </Card>
+      {/* Expenses & Focus Timer Row */}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Card variant="outlined" sx={{ height: '100%' }}>
+            <CardContent>
+              <Stack
+                direction="row"
+                sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
+              >
+                <Box>
+                  <Typography variant="h6">Expenses ({todayStr.slice(0, 7)})</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {monthExpenses.isPending
+                      ? 'Loading…'
+                      : `Today: $${(monthExpenses.data?.summary.today_total ?? 0).toFixed(2)} · Month: $${(monthExpenses.data?.summary.month_total ?? 0).toFixed(2)} (${monthExpenses.data?.summary.count ?? 0} entries)`}
+                  </Typography>
+                </Box>
+                <Button size="small" variant="outlined" component={RouterLink} to="/admin/expenses">
+                  Log expense
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Card variant="outlined" sx={{ height: '100%' }}>
+            <CardContent>
+              <Stack
+                direction="row"
+                sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
+              >
+                <Box>
+                  <Typography variant="h6">Focus Today</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {focusSessions.isPending
+                      ? 'Loading…'
+                      : `${focusSessions.data?.summary.today_minutes ?? 0}m focused · ${focusSessions.data?.summary.today_sessions ?? 0} sessions · ${focusSessions.data?.summary.streak_days ?? 0}d streak`}
+                  </Typography>
+                </Box>
+                <Button size="small" variant="outlined" component={RouterLink} to="/admin/timer">
+                  Start timer
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Active Projects Widget */}
+      {(activeProjects.data?.items.length ?? 0) > 0 && (
+        <Card variant="outlined">
+          <CardContent>
+            <Stack
+              direction="row"
+              sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}
+            >
+              <Typography variant="h6">Active Projects</Typography>
+              <Button size="small" component={RouterLink} to="/admin/projects">
+                All projects
+              </Button>
+            </Stack>
+            <Grid container spacing={2}>
+              {activeProjects.data?.items.slice(0, 3).map((proj) => (
+                <Grid key={proj.id} size={{ xs: 12, md: 4 }}>
+                  <Box
+                    component={RouterLink}
+                    to={`/admin/projects/${proj.id}`}
+                    sx={{
+                      display: 'block',
+                      p: 1.5,
+                      borderRadius: 1.5,
+                      border: 1,
+                      borderColor: 'divider',
+                      textDecoration: 'none',
+                      color: 'inherit',
+                      '&:hover': { bgcolor: 'action.hover' },
+                    }}
+                  >
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.75, gap: 1 }}>
+                      <Typography variant="subtitle2" noWrap sx={{ fontWeight: 600 }}>
+                        {proj.name}
+                      </Typography>
+                      <Typography variant="caption" sx={{ fontWeight: 700, flexShrink: 0 }}>
+                        {proj.progress}%
+                      </Typography>
+                    </Stack>
+                    <LinearProgress
+                      variant="determinate"
+                      value={proj.progress}
+                      sx={{ height: 6, borderRadius: 3, mb: 0.75 }}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {proj.tasks_open} open tasks · {proj.notes_count} notes
+                    </Typography>
+                  </Box>
+                </Grid>
+              ))}
+            </Grid>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Blog Publishing Summary */}
       <Box>

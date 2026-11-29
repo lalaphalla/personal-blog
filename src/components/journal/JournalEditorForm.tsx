@@ -46,6 +46,7 @@ interface JournalEditorFormProps {
   defaultDate?: string
   defaultPrompt?: JournalPrompt | null
   onSave: (data: JournalEntryInput) => Promise<JournalEntry>
+  onAfterSave?: (saved: JournalEntry) => void
   onDelete?: (id: number) => Promise<void>
   onToggleFavorite?: (id: number) => Promise<void>
   onAddAttachment?: (entryId: number, data: JournalAttachmentInput) => Promise<void>
@@ -111,6 +112,7 @@ export default function JournalEditorForm({
   defaultDate,
   defaultPrompt,
   onSave,
+  onAfterSave,
   onDelete,
   onToggleFavorite,
   onAddAttachment,
@@ -175,7 +177,7 @@ export default function JournalEditorForm({
   const lastSavedRef = useRef<string>(snapshotOf(serverFields))
   const latestFieldsRef = useRef<JournalDraftData>(initialFields)
   const onSaveRef = useRef(onSave)
-  const runSaveRef = useRef<() => Promise<void>>(async () => { })
+  const runSaveRef = useRef<() => Promise<JournalEntry | undefined>>(async () => undefined)
 
   // Autosave + invisible write-through, sharing one trigger (any field change):
   //   - 300 ms: mirror unsaved fields into localStorage so refresh / tab close /
@@ -271,17 +273,17 @@ export default function JournalEditorForm({
   // One save path for the autosave timer, the manual Save button and the unmount
   // flush. Always reads the freshest fields via latestFieldsRef, so a stale closure
   // can never PUT old values.
-  const runSave = async (): Promise<void> => {
+  const runSave = async (): Promise<JournalEntry | undefined> => {
     if (isSavingRef.current) {
       pendingSaveRef.current = true // a save is in flight — follow up with the newest fields
-      return
+      return undefined
     }
     const fields = latestFieldsRef.current
     const isNew = entryIdRef.current === undefined
     if (isNew && !fields.title.trim() && !fields.content.trim()) {
       // Empty draft → never create a phantom row (type nothing → nothing saved).
       setSavingStatus('idle')
-      return
+      return undefined
     }
     const sentSnapshot = snapshotOf(fields)
     isSavingRef.current = true
@@ -307,8 +309,10 @@ export default function JournalEditorForm({
         clearDraft(draftScopeRef.current)
       }
       setSavingStatus('saved')
+      return saved
     } catch {
       setSavingStatus('error')
+      return undefined
     } finally {
       isSavingRef.current = false
       if (pendingSaveRef.current) {
@@ -326,9 +330,12 @@ export default function JournalEditorForm({
   }, [onSave])
 
   // Manual save: flush the debounce first so a pending timer can't save twice.
-  const handleManualSave = () => {
+  const handleManualSave = async () => {
     window.clearTimeout(saveTimeoutRef.current)
-    void runSaveRef.current()
+    const saved = await runSaveRef.current()
+    if (saved) {
+      onAfterSave?.(saved)
+    }
   }
 
   // Flush on unmount (journal-plan.md §187/547): never lose the last keystrokes.

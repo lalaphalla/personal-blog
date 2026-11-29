@@ -162,6 +162,7 @@ export default function JournalEditorPage() {
         defaultDate={dateParam}
         defaultPrompt={selectedPrompt}
         onSave={handleSave}
+        onAfterSave={(saved) => navigate(`/admin/journal/${saved.id}`)}
         onDelete={handleDelete}
         onToggleFavorite={async (entryFavoriteId) => {
           await toggleFavorite.mutateAsync(entryFavoriteId)

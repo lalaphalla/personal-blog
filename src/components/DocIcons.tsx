@@ -464,5 +464,25 @@ export function ExpensesIcon(props: SvgIconProps) {
   )
 }
 
+export function TimerIcon(props: SvgIconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5" />
+      <path d="M9 2h6" />
+      <path d="M12 2v3" />
+    </StrokeIcon>
+  )
+}
+
+export function ProjectsIcon(props: SvgIconProps) {
+  return (
+    <StrokeIcon {...props}>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+      <path d="M8 13h8" />
+    </StrokeIcon>
+  )
+}
+
 
 

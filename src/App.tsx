@@ -35,6 +35,9 @@ import TasksPage from './pages/admin/tasks/TasksPage'
 import HabitsPage from './pages/admin/habits/HabitsPage'
 import GoalsPage from './pages/admin/goals/GoalsPage'
 import ExpensesPage from './pages/admin/expenses/ExpensesPage'
+import TimerPage from './pages/admin/timer/TimerPage'
+import ProjectsPage from './pages/admin/projects/ProjectsPage'
+import ProjectDetailPage from './pages/admin/projects/ProjectDetailPage'
 import { ThemePresetProvider } from './context/ThemePresetContext'
 import { useThemePreset } from './hooks/useThemePreset'
 
@@ -45,8 +48,8 @@ function AppThemed() {
     <ThemeProvider theme={theme} defaultMode="light">
       <CssBaseline />
       <Routes>
-        <Route path="/" element={<Navigate to="/blog" replace />} />
-        <Route path="/blog" element={<BlogListPage />} />
+        <Route path="/" element={<BlogListPage />} />
+        <Route path="/blog" element={<Navigate to="/" replace />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
         <Route path="/admin/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
@@ -90,9 +93,12 @@ function AppThemed() {
           <Route path="habits" element={<HabitsPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="expenses" element={<ExpensesPage />} />
+          <Route path="timer" element={<TimerPage />} />
+          <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="media" element={<MediaPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/blog" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <GlobalQuerySnackbar />
     </ThemeProvider>

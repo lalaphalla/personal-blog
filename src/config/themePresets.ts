@@ -119,15 +119,15 @@ export const THEME_PRESETS: ThemePreset[] = [
 export const THEME_FONTS: Record<ThemeFontId, { label: string; fontFamily: string }> = {
   sans: {
     label: 'Sans',
-    fontFamily: "system-ui, 'Segoe UI', Roboto, sans-serif",
+    fontFamily: "'Inter', system-ui, 'Segoe UI', Roboto, 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif",
   },
   serif: {
     label: 'Serif',
-    fontFamily: "Georgia, 'Times New Roman', serif",
+    fontFamily: "Georgia, 'Times New Roman', 'Kantumruy Pro', 'Noto Sans Khmer', serif",
   },
   mono: {
     label: 'Mono',
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
   },
 }
 
