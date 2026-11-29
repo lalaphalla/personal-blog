@@ -18,6 +18,7 @@ import AddIcon from '@mui/icons-material/Add'
 import SearchIcon from '@mui/icons-material/Search'
 import {
   BookOpenIcon,
+  DrawingsIcon,
   ExternalLinkIcon,
   ExpensesIcon,
   FileTextIcon,
@@ -129,6 +130,14 @@ const STATIC_COMMANDS: CommandItem[] = [
     icon: <BookOpenIcon />,
   },
   {
+    id: 'nav-journal-dashboard',
+    group: 'Navigation',
+    label: 'Journal Dashboard',
+    keywords: 'streak heatmap mood analytics',
+    to: '/admin/journal/dashboard',
+    icon: <BookOpenIcon />,
+  },
+  {
     id: 'nav-journal-calendar',
     group: 'Navigation',
     label: 'Journal Calendar',
@@ -151,6 +160,14 @@ const STATIC_COMMANDS: CommandItem[] = [
     keywords: 'diagrams graph nodes',
     to: '/admin/mindmaps',
     icon: <MindmapIcon />,
+  },
+  {
+    id: 'nav-drawings',
+    group: 'Navigation',
+    label: 'Excalidraw Boards',
+    keywords: 'drawings sketch diagram whiteboard',
+    to: '/admin/drawings',
+    icon: <DrawingsIcon />,
   },
   {
     id: 'nav-recall-cards',

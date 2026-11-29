@@ -13,6 +13,7 @@ import {
   CalendarIcon,
   ClockIcon,
   HeartIcon,
+  LayoutDashboardIcon,
   PlusIcon,
   QuoteIcon,
   SearchIcon,
@@ -30,6 +31,7 @@ interface NavItem {
 
 const PRIMARY_NAV: NavItem[] = [
   { label: 'Today', to: '/admin/journal', icon: <SunIcon />, end: true },
+  { label: 'Dashboard', to: '/admin/journal/dashboard', icon: <LayoutDashboardIcon /> },
   { label: 'Calendar', to: '/admin/journal/calendar', icon: <CalendarIcon /> },
   { label: 'Timeline', to: '/admin/journal/timeline', icon: <ClockIcon /> },
   { label: 'Favorites', to: '/admin/journal/favorites', icon: <HeartIcon /> },

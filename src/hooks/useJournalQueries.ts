@@ -5,6 +5,7 @@ import {
   deleteAttachment,
   deleteEntry,
   getCalendar,
+  getJournalDashboard,
   getMemories,
   getMoodSummary,
   getTimeline,
@@ -30,6 +31,7 @@ export const journalKeys = {
   memories: (date?: string) => [...journalKeys.all, 'memories', date ?? 'current'] as const,
   prompts: () => [...journalKeys.all, 'prompts'] as const,
   moods: (year: number, month: number) => [...journalKeys.all, 'moods', year, month] as const,
+  dashboard: (year?: number) => [...journalKeys.all, 'dashboard', year ?? 'current'] as const,
   list: (params: JournalListParams) => [...journalKeys.all, 'list', params] as const,
 }
 
@@ -81,6 +83,13 @@ export function useJournalMoodSummary(year: number, month: number) {
   return useQuery({
     queryKey: journalKeys.moods(year, month),
     queryFn: () => getMoodSummary(year, month),
+  })
+}
+
+export function useJournalDashboard(year?: number) {
+  return useQuery({
+    queryKey: journalKeys.dashboard(year),
+    queryFn: () => getJournalDashboard(year),
   })
 }
 

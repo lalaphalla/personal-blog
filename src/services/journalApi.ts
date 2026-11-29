@@ -142,6 +142,46 @@ export interface JournalAttachmentInput {
   position?: number | null
 }
 
+export interface JournalHeatmapDay {
+  date: string
+  count: number
+  mood: Mood | null
+}
+
+export interface JournalTagCount {
+  tag: string
+  count: number
+}
+
+export interface JournalRecentPhoto {
+  entry_id: number
+  entry_date: string
+  entry_title: string
+  url: string
+  thumbnail_url: string | null
+  filename: string
+}
+
+export interface JournalDashboardOut {
+  year: number
+  current_streak: number
+  longest_streak: number
+  total_entries: number
+  entries_this_year: number
+  entries_this_month: number
+  total_words: number
+  avg_words: number
+  heatmap: JournalHeatmapDay[]
+  mood_counts: Record<Mood, number>
+  top_tags: JournalTagCount[]
+  recent_photos: JournalRecentPhoto[]
+}
+
+export function getJournalDashboard(year?: number): Promise<JournalDashboardOut> {
+  const qs = year ? `?year=${year}` : ''
+  return request<JournalDashboardOut>(`/admin/journal/dashboard${qs}`)
+}
+
 export function getTodayJournal(date?: string): Promise<JournalTodayOut> {
   const query = date ? `?date=${encodeURIComponent(date)}` : ''
   return request<JournalTodayOut>(`/admin/journal/today${query}`)

@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import CssBaseline from '@mui/material/CssBaseline'
 import { ThemeProvider } from '@mui/material/styles'
 import { Navigate, Route, Routes } from 'react-router'
@@ -23,6 +24,7 @@ import JournalLayout from './pages/admin/journal/JournalLayout'
 import JournalMemoriesPage from './pages/admin/journal/JournalMemoriesPage'
 import JournalSearchPage from './pages/admin/journal/JournalSearchPage'
 import JournalTodayPage from './pages/admin/journal/JournalTodayPage'
+import JournalDashboardPage from './pages/admin/journal/JournalDashboardPage'
 import JournalTimelinePage from './pages/admin/journal/JournalTimelinePage'
 import JournalTrashPage from './pages/admin/journal/JournalTrashPage'
 import MindmapEditorPage from './pages/admin/mindmap/MindmapEditorPage'
@@ -38,6 +40,8 @@ import ExpensesPage from './pages/admin/expenses/ExpensesPage'
 import TimerPage from './pages/admin/timer/TimerPage'
 import ProjectsPage from './pages/admin/projects/ProjectsPage'
 import ProjectDetailPage from './pages/admin/projects/ProjectDetailPage'
+import DrawingsListPage from './pages/admin/drawings/DrawingsListPage'
+const DrawingEditorPage = lazy(() => import('./pages/admin/drawings/DrawingEditorPage'))
 import { ThemePresetProvider } from './context/ThemePresetContext'
 import { useThemePreset } from './hooks/useThemePreset'
 
@@ -72,6 +76,7 @@ function AppThemed() {
           </Route>
           <Route path="journal" element={<JournalLayout />}>
             <Route index element={<JournalTodayPage />} />
+            <Route path="dashboard" element={<JournalDashboardPage />} />
             <Route path="new" element={<JournalEditorPage />} />
             <Route path="calendar" element={<JournalCalendarPage />} />
             <Route path="day/:date" element={<JournalDayPage />} />
@@ -96,6 +101,15 @@ function AppThemed() {
           <Route path="timer" element={<TimerPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
+          <Route path="drawings" element={<DrawingsListPage />} />
+          <Route
+            path="drawings/:id"
+            element={
+              <Suspense fallback={null}>
+                <DrawingEditorPage />
+              </Suspense>
+            }
+          />
           <Route path="media" element={<MediaPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

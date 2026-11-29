@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link as RouterLink, NavLink, Outlet, Navigate, useLocation, useNavigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AppBar from '@mui/material/AppBar'
@@ -13,14 +13,17 @@ import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
-import Tab from '@mui/material/Tab'
-import Tabs from '@mui/material/Tabs'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import SearchIcon from '@mui/icons-material/Search'
 import {
   BookOpenIcon,
+  DrawingsIcon,
   ExpensesIcon,
   FileTextIcon,
   GoalsIcon,
@@ -37,27 +40,85 @@ import {
   TasksIcon,
   TimerIcon,
 } from '../components/DocIcons'
-import SearchIcon from '@mui/icons-material/Search'
 import { getMe, logout } from '../services/authApi'
 import CommandPalette from '../components/CommandPalette'
 import ThemeToggleButton from '../components/ThemeToggleButton'
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', to: '/admin', icon: <LayoutDashboardIcon />, end: true },
-  { label: 'Posts', to: '/admin/posts', icon: <NewspaperIcon />, end: false },
-  { label: 'Notes', to: '/admin/notes', icon: <FileTextIcon />, end: false },
-  { label: 'Journal', to: '/admin/journal', icon: <BookOpenIcon />, end: false },
-  { label: 'Mindmaps', to: '/admin/mindmaps', icon: <MindmapIcon />, end: false },
-  { label: 'Recall', to: '/admin/recall', icon: <RecallIcon />, end: false },
-  { label: 'Reader', to: '/admin/reader', icon: <ReaderIcon />, end: false },
-  { label: 'Tasks', to: '/admin/tasks', icon: <TasksIcon />, end: false },
-  { label: 'Habits', to: '/admin/habits', icon: <HabitsIcon />, end: false },
-  { label: 'Goals', to: '/admin/goals', icon: <GoalsIcon />, end: false },
-  { label: 'Expenses', to: '/admin/expenses', icon: <ExpensesIcon />, end: false },
-  { label: 'Timer', to: '/admin/timer', icon: <TimerIcon />, end: false },
-  { label: 'Projects', to: '/admin/projects', icon: <ProjectsIcon />, end: false },
-  { label: 'Media', to: '/admin/media', icon: <ImageIcon />, end: false },
+interface NavSubItem {
+  label: string
+  to: string
+  icon: ReactNode
+  end?: boolean
+}
+
+interface NavGroup {
+  id: string
+  label: string
+  to?: string
+  icon?: ReactNode
+  items?: NavSubItem[]
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    to: '/admin',
+    icon: <LayoutDashboardIcon />,
+  },
+  {
+    id: 'writing',
+    label: 'Writing',
+    items: [
+      { label: 'Posts', to: '/admin/posts', icon: <NewspaperIcon /> },
+      { label: 'Notes', to: '/admin/notes', icon: <FileTextIcon /> },
+      { label: 'Journal', to: '/admin/journal', icon: <BookOpenIcon />, end: true },
+      { label: 'Quotes', to: '/admin/journal/quotes', icon: <BookOpenIcon /> },
+      { label: 'Media', to: '/admin/media', icon: <ImageIcon /> },
+    ],
+  },
+  {
+    id: 'knowledge',
+    label: 'Knowledge',
+    items: [
+      { label: 'Mindmaps', to: '/admin/mindmaps', icon: <MindmapIcon /> },
+      { label: 'Drawings', to: '/admin/drawings', icon: <DrawingsIcon /> },
+      { label: 'Recall', to: '/admin/recall', icon: <RecallIcon /> },
+      { label: 'Reader', to: '/admin/reader', icon: <ReaderIcon /> },
+    ],
+  },
+  {
+    id: 'productivity',
+    label: 'Productivity',
+    items: [
+      { label: 'Tasks', to: '/admin/tasks', icon: <TasksIcon /> },
+      { label: 'Habits', to: '/admin/habits', icon: <HabitsIcon /> },
+      { label: 'Goals', to: '/admin/goals', icon: <GoalsIcon /> },
+      { label: 'Projects', to: '/admin/projects', icon: <ProjectsIcon /> },
+      { label: 'Timer', to: '/admin/timer', icon: <TimerIcon /> },
+    ],
+  },
+  {
+    id: 'expenses',
+    label: 'Expenses',
+    to: '/admin/expenses',
+    icon: <ExpensesIcon />,
+  },
 ]
+
+function isSubItemActive(pathname: string, item: NavSubItem): boolean {
+  if (item.end) return pathname === item.to
+  if (item.to === '/admin/journal') {
+    return pathname.startsWith('/admin/journal') && !pathname.startsWith('/admin/journal/quotes')
+  }
+  return pathname.startsWith(item.to)
+}
+
+function isGroupActive(pathname: string, group: NavGroup): boolean {
+  if (group.to === '/admin') return pathname === '/admin'
+  if (group.to) return pathname.startsWith(group.to)
+  return Boolean(group.items?.some((item) => isSubItemActive(pathname, item)))
+}
 
 function AdminLayout() {
   const location = useLocation()
@@ -65,6 +126,7 @@ function AdminLayout() {
   const queryClient = useQueryClient()
   const [navOpen, setNavOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [menuAnchor, setMenuAnchor] = useState<{ id: string; el: HTMLElement } | null>(null)
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -113,33 +175,9 @@ function AdminLayout() {
   const isJournalRoute = pathname.startsWith('/admin/journal')
   const isMindmapRoute = pathname.startsWith('/admin/mindmaps')
   const isFullBleed = isNotesRoute || isJournalRoute || isMindmapRoute
-  const tab = pathname.startsWith('/admin/posts')
-    ? 1
-    : pathname.startsWith('/admin/notes')
-      ? 2
-      : pathname.startsWith('/admin/journal')
-        ? 3
-        : pathname.startsWith('/admin/mindmaps')
-          ? 4
-          : pathname.startsWith('/admin/recall')
-            ? 5
-            : pathname.startsWith('/admin/reader')
-              ? 6
-              : pathname.startsWith('/admin/tasks')
-                ? 7
-                : pathname.startsWith('/admin/habits')
-                  ? 8
-                  : pathname.startsWith('/admin/goals')
-                    ? 9
-                    : pathname.startsWith('/admin/expenses')
-                      ? 10
-                      : pathname.startsWith('/admin/timer')
-                        ? 11
-                        : pathname.startsWith('/admin/projects')
-                          ? 12
-                          : pathname.startsWith('/admin/media')
-                            ? 13
-                            : 0
+  const activeMenuGroup = menuAnchor
+    ? NAV_GROUPS.find((g) => g.id === menuAnchor.id) ?? null
+    : null
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', flexDirection: 'column' }}>
@@ -166,39 +204,93 @@ function AdminLayout() {
           >
             Muni
           </Typography>
-          <Tabs
-            value={tab}
-            variant="scrollable"
-            scrollButtons="auto"
-            aria-label="Admin sections"
-            sx={{
-              display: { xs: 'none', md: 'flex' },
-              flex: 1,
-              minWidth: 0,
-              mr: 1,
-              '& .MuiTab-root': {
-                minWidth: 'auto',
-                px: 1.25,
-                fontSize: '0.85rem',
-                whiteSpace: 'nowrap',
+          <Stack
+            direction="row"
+            spacing={0.5}
+            sx={{ display: { xs: 'none', md: 'flex' }, flex: 1, minWidth: 0, alignItems: 'center' }}
+          >
+            {NAV_GROUPS.map((group) => {
+              const active = isGroupActive(pathname, group)
+              if (group.to) {
+                return (
+                  <Button
+                    key={group.id}
+                    component={NavLink}
+                    to={group.to}
+                    end={group.to === '/admin'}
+                    size="small"
+                    sx={{
+                      textTransform: 'none',
+                      fontWeight: active ? 700 : 500,
+                      color: active ? 'primary.main' : 'text.secondary',
+                      bgcolor: active ? (theme) => alpha(theme.palette.primary.main, 0.08) : 'transparent',
+                      px: 1.5,
+                      borderRadius: 2,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {group.label}
+                  </Button>
+                )
+              }
+
+              const open = menuAnchor?.id === group.id
+              return (
+                <Button
+                  key={group.id}
+                  size="small"
+                  endIcon={<KeyboardArrowDownIcon fontSize="small" />}
+                  onClick={(e) => setMenuAnchor(open ? null : { id: group.id, el: e.currentTarget })}
+                  aria-expanded={open}
+                  aria-haspopup="menu"
+                  sx={{
+                    textTransform: 'none',
+                    fontWeight: active ? 700 : 500,
+                    color: active ? 'primary.main' : 'text.secondary',
+                    bgcolor: active ? (theme) => alpha(theme.palette.primary.main, 0.08) : 'transparent',
+                    px: 1.5,
+                    borderRadius: 2,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {group.label}
+                </Button>
+              )
+            })}
+          </Stack>
+
+          <Menu
+            anchorEl={menuAnchor?.el ?? null}
+            open={Boolean(menuAnchor && activeMenuGroup)}
+            onClose={() => setMenuAnchor(null)}
+            slotProps={{
+              paper: {
+                sx: { minWidth: 200, borderRadius: 2, mt: 0.5 },
               },
             }}
           >
-            <Tab label="Dashboard" component={NavLink} to="/admin" end />
-            <Tab label="Posts" component={NavLink} to="/admin/posts" />
-            <Tab label="Notes" component={NavLink} to="/admin/notes" />
-            <Tab label="Journal" component={NavLink} to="/admin/journal" />
-            <Tab label="Mindmaps" component={NavLink} to="/admin/mindmaps" />
-            <Tab label="Recall" component={NavLink} to="/admin/recall" />
-            <Tab label="Reader" component={NavLink} to="/admin/reader" />
-            <Tab label="Tasks" component={NavLink} to="/admin/tasks" />
-            <Tab label="Habits" component={NavLink} to="/admin/habits" />
-            <Tab label="Goals" component={NavLink} to="/admin/goals" />
-            <Tab label="Expenses" component={NavLink} to="/admin/expenses" />
-            <Tab label="Timer" component={NavLink} to="/admin/timer" />
-            <Tab label="Projects" component={NavLink} to="/admin/projects" />
-            <Tab label="Media" component={NavLink} to="/admin/media" />
-          </Tabs>
+            {activeMenuGroup?.items?.map((item) => {
+              const itemActive = isSubItemActive(pathname, item)
+              return (
+                <MenuItem
+                  key={item.to}
+                  selected={itemActive}
+                  onClick={() => {
+                    setMenuAnchor(null)
+                    navigate(item.to)
+                  }}
+                  sx={{ gap: 1.5, py: 1 }}
+                >
+                  <Box sx={{ display: 'flex', color: itemActive ? 'primary.main' : 'text.secondary' }}>
+                    {item.icon}
+                  </Box>
+                  <Typography variant="body2" sx={{ fontWeight: itemActive ? 700 : 500 }}>
+                    {item.label}
+                  </Typography>
+                </MenuItem>
+              )
+            })}
+          </Menu>
           <Button
             size="small"
             variant="outlined"
@@ -288,32 +380,84 @@ function AdminLayout() {
             </Box>
           </Stack>
           <Divider />
-          <List sx={{ px: 1, py: 1.5 }}>
-            {NAV_ITEMS.map((item, index) => (
-              <ListItemButton
-                key={item.to}
-                component={NavLink}
-                to={item.to}
-                end={item.end}
-                selected={tab === index}
-                onClick={() => setNavOpen(false)}
-                sx={{
-                  borderRadius: 2,
-                  mb: 0.5,
-                  '&.Mui-selected': {
-                    bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
-                    color: 'primary.main',
-                    '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.14) },
-                    '& .MuiListItemIcon-root': { color: 'primary.main' },
-                  },
-                }}
-              >
-                <ListItemIcon sx={{ minWidth: 36, color: 'text.secondary' }}>
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontWeight: 600 } } }} />
-              </ListItemButton>
-            ))}
+          <List sx={{ px: 1, py: 1.5, overflowY: 'auto' }}>
+            {NAV_GROUPS.map((group) => {
+              if (group.to) {
+                const selected = isGroupActive(pathname, group)
+                return (
+                  <ListItemButton
+                    key={group.id}
+                    component={NavLink}
+                    to={group.to}
+                    end={group.to === '/admin'}
+                    selected={selected}
+                    onClick={() => setNavOpen(false)}
+                    sx={{
+                      borderRadius: 2,
+                      mb: 0.5,
+                      '&.Mui-selected': {
+                        bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                        color: 'primary.main',
+                        '&:hover': { bgcolor: (theme) => alpha(theme.palette.primary.main, 0.14) },
+                        '& .MuiListItemIcon-root': { color: 'primary.main' },
+                      },
+                    }}
+                  >
+                    <ListItemIcon sx={{ minWidth: 36, color: 'text.secondary' }}>
+                      {group.icon}
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={group.label}
+                      slotProps={{ primary: { sx: { fontWeight: 600 } } }}
+                    />
+                  </ListItemButton>
+                )
+              }
+
+              return (
+                <Box key={group.id} sx={{ mt: 1.5, mb: 0.5 }}>
+                  <Typography
+                    variant="overline"
+                    color="text.secondary"
+                    sx={{ px: 2, display: 'block', fontWeight: 700, lineHeight: 1.8 }}
+                  >
+                    {group.label}
+                  </Typography>
+                  {group.items?.map((item) => {
+                    const selected = isSubItemActive(pathname, item)
+                    return (
+                      <ListItemButton
+                        key={item.to}
+                        component={NavLink}
+                        to={item.to}
+                        selected={selected}
+                        onClick={() => setNavOpen(false)}
+                        sx={{
+                          borderRadius: 2,
+                          mb: 0.25,
+                          '&.Mui-selected': {
+                            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.1),
+                            color: 'primary.main',
+                            '&:hover': {
+                              bgcolor: (theme) => alpha(theme.palette.primary.main, 0.14),
+                            },
+                            '& .MuiListItemIcon-root': { color: 'primary.main' },
+                          },
+                        }}
+                      >
+                        <ListItemIcon sx={{ minWidth: 36, color: 'text.secondary' }}>
+                          {item.icon}
+                        </ListItemIcon>
+                        <ListItemText
+                          primary={item.label}
+                          slotProps={{ primary: { sx: { fontWeight: 600 } } }}
+                        />
+                      </ListItemButton>
+                    )
+                  })}
+                </Box>
+              )
+            })}
           </List>
           <Box sx={{ flex: 1 }} />
           <Divider />
