@@ -24,7 +24,11 @@ import {
 import { MOODS, getLocalTodayDateString } from '../../../utils/journal'
 
 const CURRENT_YEAR = new Date().getFullYear()
-const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => CURRENT_YEAR - i)
+const MIN_YEAR = 2000
+const YEAR_OPTIONS = Array.from(
+  { length: CURRENT_YEAR - MIN_YEAR + 1 },
+  (_, i) => CURRENT_YEAR - i,
+)
 
 function buildYearWeeks(year: number): Array<Array<{ dateStr: string; inYear: boolean }>> {
   const jan1 = new Date(year, 0, 1)

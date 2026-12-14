@@ -16,7 +16,11 @@ import type { JournalEntrySummary, Mood } from '../../../services/journalApi'
 import { MOODS } from '../../../utils/journal'
 
 const CURRENT_YEAR = new Date().getFullYear()
-const YEAR_OPTIONS = Array.from({ length: 6 }, (_, i) => CURRENT_YEAR - i)
+const MIN_YEAR = 2000
+const YEAR_OPTIONS = Array.from(
+  { length: CURRENT_YEAR - MIN_YEAR + 1 },
+  (_, i) => CURRENT_YEAR - i,
+)
 const MONTH_OPTIONS = [
   { value: 1, label: 'January' },
   { value: 2, label: 'February' },
