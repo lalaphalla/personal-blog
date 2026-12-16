@@ -2,6 +2,14 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Repository context
+
+- `personal-blog` is the React/Vite starter for the blog frontend. This checkout has no API client.
+- `personal-blog-backend` owns the FastAPI endpoints and server-side data for the blog and personal tools, including the Book API.
+- `bannalay-web` is the library and reader frontend. It calls the backend for sign-in, books, and exports to Notes and Recall.
+
+When these repositories are checked out side by side, use `bannalay-web` with `personal-blog-backend` to work on the library or reader.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

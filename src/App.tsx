@@ -10,6 +10,7 @@ import NoteViewPage from './pages/admin/NoteViewPage'
 import DashboardPage from './pages/admin/DashboardPage'
 import LoginPage from './pages/admin/LoginPage'
 import MediaPage from './pages/admin/MediaPage'
+import PrivateMediaPage from './pages/admin/PrivateMediaPage'
 import NoteEditorPage from './pages/admin/NoteEditorPage'
 import NotesEmptyPane from './pages/admin/notes/NotesEmptyPane'
 import NotesWorkspace from './pages/admin/notes/NotesWorkspace'
@@ -110,7 +111,9 @@ function AppThemed() {
               </Suspense>
             }
           />
-          <Route path="media" element={<MediaPage />} />
+          <Route path="media" element={<MediaPage key="media" collection="media" />} />
+          <Route path="media/private" element={<PrivateMediaPage />} />
+          <Route path="media/trash" element={<MediaPage key="trash" collection="trash" />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

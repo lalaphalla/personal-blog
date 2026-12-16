@@ -16,15 +16,48 @@ export interface UploadedImage {
   created_at: number
 }
 
-export function adminListImages(): Promise<UploadedImage[]> {
-  return request<UploadedImage[]>('/admin/uploads')
+export type PrivateMediaKind = 'journal_image' | 'book_file' | 'book_cover'
+
+export interface PrivateMediaItem {
+  kind: PrivateMediaKind
+  filename: string
+  size_bytes: number
+  url: string | null
+  owners: { id: number; title: string; in_trash: boolean }[]
 }
 
-export async function adminUploadImage(file: File): Promise<UploadedImage> {
+export function adminListPrivateMedia(signal: AbortSignal): Promise<PrivateMediaItem[]> {
+  return request<PrivateMediaItem[]>('/admin/uploads/private', { signal, cache: 'no-store' })
+}
+
+export function adminListImages(collection: 'media' | 'trash'): Promise<UploadedImage[]> {
+  return request<UploadedImage[]>(collection === 'trash' ? '/admin/uploads/trash' : '/admin/uploads')
+}
+
+export function adminTrashImage(filename: string): Promise<void> {
+  return request<void>(`/admin/uploads/media/${encodeURIComponent(filename)}`, { method: 'DELETE' })
+}
+
+export function adminRestoreImage(filename: string): Promise<void> {
+  return request<void>(`/admin/uploads/trash/${encodeURIComponent(filename)}/restore`, { method: 'POST' })
+}
+
+export function adminPurgeImages(filenames: string[]): Promise<void> {
+  return request<void>('/admin/uploads/trash/purge', {
+    method: 'POST',
+    body: JSON.stringify({ filenames }),
+  })
+}
+
+export function adminClearMediaTrash(): Promise<void> {
+  return request<void>('/admin/uploads/trash', { method: 'DELETE' })
+}
+
+export async function adminUploadImage(file: File): Promise<Pick<UploadedImage, 'url' | 'filename'>> {
   const prepared = await compressImageForUpload(file)
   const data = new FormData()
   data.append('file', prepared)
-  return request<UploadedImage>('/admin/uploads', { method: 'POST', body: data })
+  return request<Pick<UploadedImage, 'url' | 'filename'>>('/admin/uploads', { method: 'POST', body: data })
 }
 
 export function adminListPosts(params: AdminListParams = {}): Promise<PostPage> {

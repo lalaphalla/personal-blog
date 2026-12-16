@@ -8,7 +8,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import MDEditor, { commands } from '@uiw/react-md-editor'
 import '@uiw/react-md-editor/markdown-editor.css'
-import Markdown from 'react-markdown'
+import Markdown, { type UrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { EditIcon, EyeIcon } from '../DocIcons'
 import { markdownSx } from '../markdownSx'
@@ -21,6 +21,8 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void
   error?: string
   minRows?: number
+  uploadImage?: (file: File) => Promise<{ url: string }>
+  previewUrlTransform?: UrlTransform
 }
 
 type EditorMode = 'write' | 'preview'
@@ -48,7 +50,14 @@ function insertAtCursor(textarea: HTMLTextAreaElement, snippet: string, onChange
   })
 }
 
-function MarkdownEditor({ value, onChange, error, minRows = 16 }: MarkdownEditorProps) {
+function MarkdownEditor({
+  value,
+  onChange,
+  error,
+  minRows = 16,
+  uploadImage = adminUploadImage,
+  previewUrlTransform,
+}: MarkdownEditorProps) {
   const [mode, setMode] = useState<EditorMode>('write')
   const [uploading, setUploading] = useState(false)
   const [uploadMessage, setUploadMessage] = useState<string | null>(null)
@@ -62,7 +71,7 @@ function MarkdownEditor({ value, onChange, error, minRows = 16 }: MarkdownEditor
       }
       setUploading(true)
       try {
-        const { url } = await adminUploadImage(file)
+        const { url } = await uploadImage(file)
         insertAtCursor(textarea, `![${altFromFilename(file.name)}](${url})\n`, onChange)
       } catch (uploadError) {
         setUploadMessage(getErrorMessage(uploadError))
@@ -151,7 +160,11 @@ function MarkdownEditor({ value, onChange, error, minRows = 16 }: MarkdownEditor
         >
           {value.trim() ? (
             <Box component="article" sx={markdownSx}>
-              <Markdown remarkPlugins={[remarkGfm]} components={sharedMarkdownComponents}>
+              <Markdown
+                remarkPlugins={[remarkGfm]}
+                components={sharedMarkdownComponents}
+                urlTransform={previewUrlTransform}
+              >
                 {value}
               </Markdown>
             </Box>

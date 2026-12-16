@@ -1,3 +1,5 @@
+import { apiUrl } from '../config/api'
+import { compressImageForUpload } from '../utils/imageCompression'
 import { request } from './http'
 
 export type Mood = 'great' | 'good' | 'okay' | 'low' | 'bad'
@@ -277,6 +279,24 @@ export function addAttachment(
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+export async function uploadJournalImage(entryId: number, file: File): Promise<{
+  url: string
+  filename: string
+  size_bytes: number
+}> {
+  const prepared = await compressImageForUpload(file)
+  const data = new FormData()
+  data.append('file', prepared)
+  return request(`/admin/journal/entries/${entryId}/images`, { method: 'POST', body: data })
+}
+
+export function journalImageUrl(url: string): string {
+  const prefix = '/api/v1'
+  return /^\/api\/v1\/admin\/journal\/entries\/\d+\/images\//.test(url)
+    ? apiUrl(url.slice(prefix.length))
+    : url
 }
 
 export function deleteAttachment(attachmentId: number): Promise<void> {

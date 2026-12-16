@@ -8,10 +8,15 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
 import { CameraIcon, CloseIcon } from '../DocIcons'
-import { adminUploadImage } from '../../services/adminApi'
-import type { JournalAttachment, JournalAttachmentInput } from '../../services/journalApi'
+import {
+  journalImageUrl,
+  uploadJournalImage,
+  type JournalAttachment,
+  type JournalAttachmentInput,
+} from '../../services/journalApi'
 
 interface AttachmentStripProps {
+  entryId: number
   attachments: JournalAttachment[]
   onAddAttachment: (input: JournalAttachmentInput) => Promise<void>
   onDeleteAttachment: (id: number) => Promise<void>
@@ -19,6 +24,7 @@ interface AttachmentStripProps {
 }
 
 export default function AttachmentStrip({
+  entryId,
   attachments,
   onAddAttachment,
   onDeleteAttachment,
@@ -53,13 +59,12 @@ export default function AttachmentStrip({
           continue
         }
         try {
-          const uploaded = await adminUploadImage(file)
+          const uploaded = await uploadJournalImage(entryId, file)
           await onAddAttachment({
             kind: 'image',
             url: uploaded.url,
             filename: uploaded.filename,
             size_bytes: uploaded.size_bytes,
-            mime_type: file.type,
           })
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Failed to upload photo'
@@ -145,7 +150,7 @@ export default function AttachmentStrip({
             >
               <Box
                 component="img"
-                src={att.thumbnail_url || att.url}
+                src={journalImageUrl(att.thumbnail_url || att.url)}
                 alt={att.filename}
                 loading="lazy"
                 decoding="async"

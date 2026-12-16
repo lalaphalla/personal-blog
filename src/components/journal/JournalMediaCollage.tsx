@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import { alpha } from '@mui/material/styles'
-import type { JournalThumbnail } from '../../services/journalApi'
+import { journalImageUrl, type JournalThumbnail } from '../../services/journalApi'
 
 interface JournalMediaCollageProps {
   images: JournalThumbnail[]
@@ -33,7 +33,7 @@ export default function JournalMediaCollage({
   const renderTile = (img: JournalThumbnail, index: number, extraSx?: object) => {
     const isFailed = failedIds.has(img.id)
     const showOverflow = index === 3 && extraCount > 0
-    const src = img.thumbnail_url || img.url
+    const src = journalImageUrl(img.thumbnail_url || img.url)
 
     return (
       <Box

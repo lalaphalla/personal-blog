@@ -21,6 +21,7 @@ import {
   useJournalMemories,
   useJournalPrompts,
 } from '../../../hooks/useJournalQueries'
+import { journalImageUrl } from '../../../services/journalApi'
 import { MOODS, getLocalTodayDateString } from '../../../utils/journal'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -385,7 +386,7 @@ export default function JournalDashboardPage() {
                       >
                         <Box
                           component="img"
-                          src={photo.thumbnail_url || photo.url}
+                          src={journalImageUrl(photo.thumbnail_url || photo.url)}
                           alt={photo.entry_title}
                           sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                         />

@@ -24,15 +24,16 @@ import LiveMarkdownEditor from '../editor/LiveMarkdownEditor'
 import SmartTagInput from '../common/SmartTagInput'
 import MoodPicker from './MoodPicker'
 import AttachmentStrip from './AttachmentStrip'
-import type {
-  JournalAttachment,
-  JournalAttachmentInput,
-  JournalEntry,
-  JournalEntryInput,
-  JournalPrompt,
-  Mood,
+import {
+  uploadJournalImage,
+  type JournalAttachment,
+  type JournalAttachmentInput,
+  type JournalEntry,
+  type JournalEntryInput,
+  type JournalPrompt,
+  type Mood,
 } from '../../services/journalApi'
-import { getLocalTodayDateString } from '../../utils/journal'
+import { getLocalTodayDateString, journalMarkdownUrl } from '../../utils/journal'
 import {
   clearDraft,
   readDraft,
@@ -550,6 +551,12 @@ export default function JournalEditorForm({
               value={content}
               onChange={setContent}
               minRows={14}
+              uploadImage={async (file) => {
+                const entryId = initialData?.id
+                if (!entryId) throw new Error('Save the journal entry before uploading an image.')
+                return uploadJournalImage(entryId, file)
+              }}
+              previewUrlTransform={journalMarkdownUrl}
             />
           )}
         </Box>
@@ -615,6 +622,7 @@ export default function JournalEditorForm({
       {isEditing && initialData?.id && onAddAttachment && onDeleteAttachment && (
         <Paper elevation={0} sx={{ p: 2.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
           <AttachmentStrip
+            entryId={initialData.id}
             attachments={attachments}
             onAddAttachment={async (data) => {
               await onAddAttachment(initialData.id, data)

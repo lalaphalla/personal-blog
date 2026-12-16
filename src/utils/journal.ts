@@ -1,4 +1,10 @@
-import type { Mood } from '../services/journalApi'
+import { defaultUrlTransform, type UrlTransform } from 'react-markdown'
+import { journalImageUrl, type Mood } from '../services/journalApi'
+
+export const journalMarkdownUrl: UrlTransform = (url, key) => {
+  const safeUrl = defaultUrlTransform(url)
+  return key === 'src' ? journalImageUrl(safeUrl) : safeUrl
+}
 
 export interface MoodMeta {
   value: Mood

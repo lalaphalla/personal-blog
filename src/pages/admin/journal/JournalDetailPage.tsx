@@ -31,10 +31,12 @@ import {
   useJournalMutations,
   useJournalPrompts,
 } from '../../../hooks/useJournalQueries'
+import { journalImageUrl } from '../../../services/journalApi'
 import {
   formatFullJournalDate,
   formatJournalTime,
   getMoodMeta,
+  journalMarkdownUrl,
 } from '../../../utils/journal'
 
 const SERIF_FONT =
@@ -259,7 +261,11 @@ export default function JournalDetailPage() {
             }}
           >
             {entry.content ? (
-              <Markdown remarkPlugins={[remarkGfm]} components={sharedMarkdownComponents}>
+              <Markdown
+                remarkPlugins={[remarkGfm]}
+                components={sharedMarkdownComponents}
+                urlTransform={journalMarkdownUrl}
+              >
                 {entry.content}
               </Markdown>
             ) : (
@@ -389,7 +395,7 @@ export default function JournalDetailPage() {
                   <Paper
                     key={att.id}
                     elevation={0}
-                    onClick={() => setActivePhoto(att.url)}
+                    onClick={() => setActivePhoto(journalImageUrl(att.url))}
                     sx={{
                       aspectRatio: '1 / 1',
                       borderRadius: 2.5,
@@ -405,7 +411,7 @@ export default function JournalDetailPage() {
                   >
                     <Box
                       component="img"
-                      src={att.url}
+                      src={journalImageUrl(att.url)}
                       alt={att.filename}
                       sx={{
                         width: '100%',
