@@ -16,13 +16,16 @@ import Stack from '@mui/material/Stack'
 import TablePagination from '@mui/material/TablePagination'
 import Typography from '@mui/material/Typography'
 import { getErrorMessage } from '../../config/queryClient'
+import { journalKeys } from '../../hooks/useJournalQueries'
 import {
   adminClearMediaTrash,
   adminListImages,
+  adminMoveJournalImages,
   adminPurgeImages,
   adminRestoreImage,
   adminTrashImage,
   adminUploadImage,
+  type JournalMediaMoveResult,
   type UploadedImage,
 } from '../../services/adminApi'
 import MediaNavigation from './MediaNavigation'
@@ -32,6 +35,7 @@ const imagesKey = ['admin', 'images'] as const
 
 type MediaAction =
   | { kind: 'trash'; filename: string }
+  | { kind: 'privatize'; filenames: string[] }
   | { kind: 'restore'; filename: string }
   | { kind: 'purge'; filenames: string[] }
   | { kind: 'clear' }
@@ -42,10 +46,12 @@ function lastPage(count: number) {
   return Math.max(0, Math.ceil(count / MEDIA_PAGE_SIZE) - 1)
 }
 
-function runMediaAction(action: MediaAction) {
+async function runMediaAction(action: MediaAction): Promise<JournalMediaMoveResult | void> {
   switch (action.kind) {
     case 'trash':
       return adminTrashImage(action.filename)
+    case 'privatize':
+      return adminMoveJournalImages(action.filenames)
     case 'restore':
       return adminRestoreImage(action.filename)
     case 'purge':
@@ -62,6 +68,12 @@ function confirmationText(action: ConfirmedAction) {
         title: 'Move image to Trash?',
         description: `Moving “${action.filename}” will make its public URL unavailable until you restore it.`,
         button: 'Move to Trash',
+      }
+    case 'privatize':
+      return {
+        title: 'Move selected images to Private?',
+        description: 'Eligible journal images will still load in your journal after sign-in. Their old public links will stop working. Images shared with a post or other workspace content will stay public.',
+        button: 'Move to Private',
       }
     case 'purge':
       return {
@@ -87,6 +99,7 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
   const [selection, setSelection] = useState<Set<string>>(() => new Set())
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [moveResult, setMoveResult] = useState<JournalMediaMoveResult | null>(null)
   const [confirmation, setConfirmation] = useState<ConfirmedAction | null>(null)
   const isTrash = collection === 'trash'
   const queryKey = [...imagesKey, collection] as const
@@ -115,14 +128,25 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
   const actionMutation = useMutation({
     mutationFn: runMediaAction,
     meta: { suppressGlobalError: true },
-    onSuccess: (_, action) => {
+    onSuccess: (result, action) => {
       if (action.kind === 'clear') setSelection(new Set())
       if (action.kind === 'purge') changeSelection(action.filenames, false)
       if (action.kind === 'restore') changeSelection([action.filename], false)
+      if (result) {
+        setMoveResult(result)
+        changeSelection(result.moved, false)
+      }
     },
     onError: (error) => setActionError(getErrorMessage(error)),
-    onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: imagesKey })
+    onSettled: async (_, _error, action) => {
+      const refreshes = [queryClient.invalidateQueries({ queryKey: imagesKey })]
+      if (action.kind === 'privatize') {
+        refreshes.push(
+          queryClient.invalidateQueries({ queryKey: ['admin', 'private-media'] }),
+          queryClient.invalidateQueries({ queryKey: journalKeys.all }),
+        )
+      }
+      await Promise.all(refreshes)
       const current = queryClient.getQueryData<UploadedImage[]>(queryKey)
       if (current) setPage((previous) => Math.min(previous, lastPage(current.length)))
     },
@@ -143,6 +167,7 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
 
   function submitAction(action: MediaAction) {
     setActionError(null)
+    setMoveResult(null)
     setConfirmation(null)
     actionMutation.mutate(action)
   }
@@ -196,6 +221,19 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
       <MediaNavigation />
 
       {actionError && <Alert severity="error" onClose={() => setActionError(null)}>{actionError}</Alert>}
+      {moveResult && (
+        <Alert severity={moveResult.skipped.length ? 'warning' : 'success'} onClose={() => setMoveResult(null)}>
+          {moveResult.moved.length} moved to Private. {moveResult.skipped.length > 0 && `${moveResult.skipped.length} skipped.`}
+          {moveResult.skipped.length > 0 && (
+            <Box component="details" sx={{ overflowWrap: 'anywhere' }}>
+              <summary>See skipped images</summary>
+              <ul>
+                {moveResult.skipped.map(({ filename, reason }) => <li key={filename}>{filename} · {reason}</li>)}
+              </ul>
+            </Box>
+          )}
+        </Alert>
+      )}
 
       {isPending ? (
         <Stack sx={{ alignItems: 'center', py: 8 }}>
@@ -209,29 +247,28 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
         <Alert severity="info">{isTrash ? 'Trash is empty.' : 'No images uploaded yet.'}</Alert>
       ) : (
         <Paper variant="outlined">
-          {isTrash && (
-            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', p: 1, pr: 2 }}>
-              <Checkbox
-                checked={pageSelected}
-                indeterminate={visibleSelectionCount > 0 && !pageSelected}
-                disabled={busy}
-                onChange={(_, checked) => changeSelection(visibleImages.map(({ filename }) => filename), checked)}
-                slotProps={{ input: { 'aria-label': 'Select images on this page' } }}
-              />
-              <Typography variant="body2" aria-live="polite">{selectedFilenames.length} selected</Typography>
-              <Button
-                size="small"
-                color="error"
-                disabled={busy || selectedFilenames.length === 0}
-                onClick={() => setConfirmation({ kind: 'purge', filenames: selectedFilenames })}
-                sx={{ ml: 'auto' }}
-              >
-                Delete selected
-              </Button>
-            </Stack>
-          )}
+          <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', p: 1, pr: 2 }}>
+            <Checkbox
+              checked={pageSelected}
+              indeterminate={visibleSelectionCount > 0 && !pageSelected}
+              disabled={busy}
+              onChange={(_, checked) => changeSelection(visibleImages.map(({ filename }) => filename), checked)}
+              slotProps={{ input: { 'aria-label': 'Select images on this page' } }}
+            />
+            <Typography variant="body2" aria-live="polite">{selectedFilenames.length} selected</Typography>
+            <Button
+              size="small"
+              color={isTrash ? 'error' : 'primary'}
+              loading={actionMutation.isPending && actionMutation.variables?.kind === 'privatize'}
+              disabled={busy || selectedFilenames.length === 0}
+              onClick={() => setConfirmation({ kind: isTrash ? 'purge' : 'privatize', filenames: selectedFilenames })}
+              sx={{ ml: 'auto' }}
+            >
+              {isTrash ? 'Delete selected' : 'Move to Private'}
+            </Button>
+          </Stack>
           <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-            {visibleImages.map((image, index) => (
+            {visibleImages.map((image) => (
               <Box
                 component="li"
                 key={image.filename}
@@ -242,20 +279,18 @@ function MediaPage({ collection }: { collection: 'media' | 'trash' }) {
                   gap: 1,
                   px: 2,
                   py: 1.25,
-                  borderTop: isTrash || index > 0 ? 1 : 0,
+                  borderTop: 1,
                   borderColor: 'divider',
                 }}
               >
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                  {isTrash && (
-                    <Checkbox
-                      size="small"
-                      checked={selection.has(image.filename)}
-                      disabled={busy}
-                      onChange={(_, checked) => changeSelection([image.filename], checked)}
-                      slotProps={{ input: { 'aria-label': `Select ${image.filename}` } }}
-                    />
-                  )}
+                  <Checkbox
+                    size="small"
+                    checked={selection.has(image.filename)}
+                    disabled={busy}
+                    onChange={(_, checked) => changeSelection([image.filename], checked)}
+                    slotProps={{ input: { 'aria-label': `Select ${image.filename}` } }}
+                  />
                   <Box
                     component="img"
                     src={mediaHref(image.thumbnail_url || image.url)}

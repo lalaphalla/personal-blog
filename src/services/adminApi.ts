@@ -30,6 +30,18 @@ export function adminListPrivateMedia(signal: AbortSignal): Promise<PrivateMedia
   return request<PrivateMediaItem[]>('/admin/uploads/private', { signal, cache: 'no-store' })
 }
 
+export interface JournalMediaMoveResult {
+  moved: string[]
+  skipped: { filename: string; reason: string }[]
+}
+
+export function adminMoveJournalImages(filenames: string[]): Promise<JournalMediaMoveResult> {
+  return request<JournalMediaMoveResult>('/admin/uploads/private/move-journal', {
+    method: 'POST',
+    body: JSON.stringify({ filenames }),
+  })
+}
+
 export function adminListImages(collection: 'media' | 'trash'): Promise<UploadedImage[]> {
   return request<UploadedImage[]>(collection === 'trash' ? '/admin/uploads/trash' : '/admin/uploads')
 }
